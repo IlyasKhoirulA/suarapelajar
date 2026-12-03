@@ -3,7 +3,7 @@
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
-return [
+$databaseConfig = [
 
     /*
     |--------------------------------------------------------------------------
@@ -62,6 +62,24 @@ return [
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
+        ],
+
+        'mysql_testing' => [
+            'driver' => 'mysql',
+            'url' => null,
+            'host' => env('DB_TEST_HOST', '127.0.0.1'),
+            'port' => env('DB_TEST_PORT', '3307'),
+            'database' => env('DB_TEST_DATABASE', 'db_suarapelajar_test'),
+            'username' => env('DB_TEST_USERNAME'),
+            'password' => env('DB_TEST_PASSWORD'),
+            'unix_socket' => env('DB_TEST_SOCKET', ''),
+            'charset' => env('DB_TEST_CHARSET', 'utf8mb4'),
+            'collation' => env('DB_TEST_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+            'options' => [],
         ],
 
         'mariadb' => [
@@ -182,3 +200,11 @@ return [
     ],
 
 ];
+
+if (env('APP_ENV') === 'testing') {
+    $databaseConfig['connections'] = [
+        'mysql_testing' => $databaseConfig['connections']['mysql_testing'],
+    ];
+}
+
+return $databaseConfig;
