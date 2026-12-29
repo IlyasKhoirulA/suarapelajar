@@ -13,7 +13,12 @@ class Category extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['organizational_unit_id', 'name', 'slug', 'description'];
+    protected $fillable = ['organizational_unit_id', 'name', 'slug', 'description', 'is_active'];
+
+    protected function casts(): array
+    {
+        return ['is_active' => 'boolean'];
+    }
 
     public function organizationalUnit(): BelongsTo
     {
@@ -28,6 +33,11 @@ class Category extends Model
     public function scopeGlobal(Builder $query): Builder
     {
         return $query->whereNull('organizational_unit_id');
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
     }
 
     /** Categories available to a unit: shared categories plus categories owned by it. */

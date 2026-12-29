@@ -123,3 +123,11 @@ if (adminSidebar && adminShell && adminMain && adminOverlay && mobileSidebarOpen
         });
     });
 }
+
+if (document.querySelector('[data-news-form]')) {
+    import('./admin/news-editor.js');
+}
+
+if (document.querySelector('[data-article-form]')) {
+    import('./admin/article-editor.js');
+}

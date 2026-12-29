@@ -69,7 +69,7 @@ class AdminDashboardTest extends TestCase
             ->assertDontSee('Pengaturan');
     }
 
-    public function test_admin_pc_can_open_safe_placeholders_but_not_user_management(): void
+    public function test_admin_pc_can_open_other_safe_placeholders_but_not_user_management(): void
     {
         $admin = $this->adminUser('admin-pc', [
             'dashboard.view',
@@ -77,11 +77,7 @@ class AdminDashboardTest extends TestCase
             'units.view-own',
         ], 7, 'pc');
 
-        $this->actingAs($admin)
-            ->get('/admin/berita')
-            ->assertOk()
-            ->assertSee('Fitur belum tersedia')
-            ->assertSee('Konten contoh pada website publik tidak ditampilkan sebagai data dashboard.');
+        $this->actingAs($admin);
 
         $this->get('/admin/profil-organisasi')->assertOk();
         $this->get('/admin/pengguna')->assertForbidden();
@@ -109,11 +105,9 @@ class AdminDashboardTest extends TestCase
             ->assertSee('Tidak ada akun yang dapat dikelola');
     }
 
-    public function test_all_placeholder_routes_require_authentication_and_permissions(): void
+    public function test_placeholder_routes_require_authentication_and_permissions(): void
     {
         $routes = [
-            ['uri' => '/admin/berita', 'ability' => 'can:content.view'],
-            ['uri' => '/admin/artikel', 'ability' => 'can:content.view'],
             ['uri' => '/admin/agenda', 'ability' => 'can:content.view'],
             ['uri' => '/admin/galeri', 'ability' => 'can:content.view'],
             ['uri' => '/admin/profil-organisasi', 'ability' => 'can:viewAny,'.OrganizationalUnit::class],
@@ -129,6 +123,38 @@ class AdminDashboardTest extends TestCase
             $this->assertContains('auth', $middleware);
             $this->assertContains('admin.active', $middleware);
             $this->assertContains($route['ability'], $middleware);
+        }
+
+        $this->get('/admin/berita')->assertRedirect(route('admin.login'));
+        $newsRoute = app('router')->getRoutes()->match(Request::create('/admin/berita'));
+        $this->assertContains('auth', $newsRoute->gatherMiddleware());
+        $this->assertContains('admin.active', $newsRoute->gatherMiddleware());
+    }
+
+    public function test_article_index_uses_authentication_and_article_policy_authorization(): void
+    {
+        $this->get('/admin/artikel')->assertRedirect(route('admin.login'));
+
+        $adminWithoutContentView = $this->adminUser('admin-pc', [
+            'units.view-own',
+        ], 7, 'pc');
+        $this->actingAs($adminWithoutContentView)->get('/admin/artikel')->assertForbidden();
+
+        $superAdmin = $this->adminUser('super-admin', [
+            'units.view-global', 'content.view',
+        ], 7, 'pc');
+        $this->actingAs($superAdmin)->get('/admin/artikel')->assertOk();
+
+        $adminPc = $this->adminUser('admin-pc', [
+            'units.view-own', 'content.view',
+        ], 7, 'pc');
+        $this->actingAs($adminPc)->get('/admin/artikel')->assertOk();
+
+        foreach ([['admin-pac', 'pac'], ['admin-pk', 'pk']] as [$roleSlug, $unitType]) {
+            $admin = $this->adminUser($roleSlug, [
+                'units.view-own', 'units.view-global', 'content.view',
+            ], 7, $unitType);
+            $this->actingAs($admin)->get('/admin/artikel')->assertForbidden();
         }
     }
 

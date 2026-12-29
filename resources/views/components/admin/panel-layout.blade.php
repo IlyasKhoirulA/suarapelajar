@@ -64,6 +64,32 @@
                     </li>
                 @endcan
 
+                @can('viewAny', \App\Models\ArticleCategory::class)
+                    <li>
+                        <a href="{{ route('admin.article-categories.index') }}" title="Kategori Artikel" @class([
+                            'admin-nav-link group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#e7cd8f]',
+                            'bg-[#236648] text-white shadow-sm' => request()->routeIs('admin.article-categories.*'),
+                            'text-white/70 hover:bg-white/10 hover:text-white' => ! request()->routeIs('admin.article-categories.*'),
+                        ]) @if (request()->routeIs('admin.article-categories.*')) aria-current="page" @endif>
+                            <x-admin.icon name="articles" class="h-5 w-5 shrink-0" />
+                            <span data-sidebar-label class="truncate">Kategori Artikel</span>
+                        </a>
+                    </li>
+                @endcan
+
+                @can('viewAny', \App\Models\ArticleType::class)
+                    <li>
+                        <a href="{{ route('admin.article-types.index') }}" title="Jenis Artikel" @class([
+                            'admin-nav-link group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#e7cd8f]',
+                            'bg-[#236648] text-white shadow-sm' => request()->routeIs('admin.article-types.*'),
+                            'text-white/70 hover:bg-white/10 hover:text-white' => ! request()->routeIs('admin.article-types.*'),
+                        ]) @if (request()->routeIs('admin.article-types.*')) aria-current="page" @endif>
+                            <x-admin.icon name="articles" class="h-5 w-5 shrink-0" />
+                            <span data-sidebar-label class="truncate">Jenis Artikel</span>
+                        </a>
+                    </li>
+                @endcan
+
                 @can('users.manage')
                     <li>
                         <a href="{{ route('admin.users.index') }}" title="Pengguna" @class([

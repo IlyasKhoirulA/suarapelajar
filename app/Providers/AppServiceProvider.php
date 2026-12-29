@@ -2,7 +2,15 @@
 
 namespace App\Providers;
 
+use App\Models\Article;
+use App\Models\ArticleCategory;
+use App\Models\ArticleType;
+use App\Models\Category;
 use App\Models\User;
+use App\Policies\ArticleCategoryPolicy;
+use App\Policies\ArticlePolicy;
+use App\Policies\ArticleTypePolicy;
+use App\Policies\NewsCategoryPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -31,7 +39,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::policy(Article::class, ArticlePolicy::class);
+        Gate::policy(ArticleCategory::class, ArticleCategoryPolicy::class);
+        Gate::policy(ArticleType::class, ArticleTypePolicy::class);
+        Gate::policy(Category::class, NewsCategoryPolicy::class);
+
         Gate::before(function (User $user, string $ability): ?bool {
+            if (! str_contains($ability, '.')) {
+                return null;
+            }
+
             return $user->hasPermissionTo($ability) ? true : null;
         });
 

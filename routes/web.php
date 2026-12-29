@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\ArticleController;
+use App\Http\Controllers\Admin\ArticleTaxonomyController;
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\NewsController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PortalController;
 use App\Models\OrganizationalUnit;
@@ -30,14 +33,37 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
         Route::get('/', DashboardController::class)->middleware('can:dashboard.view')->name('dashboard');
 
-        Route::get('/berita', [DashboardController::class, 'placeholder'])
-            ->defaults('page', 'news')
-            ->middleware('can:content.view')
-            ->name('news.index');
-        Route::get('/artikel', [DashboardController::class, 'placeholder'])
-            ->defaults('page', 'articles')
-            ->middleware('can:content.view')
-            ->name('articles.index');
+        Route::get('/berita', [NewsController::class, 'index'])->name('news.index');
+        Route::get('/berita/tambah', [NewsController::class, 'create'])->name('news.create');
+        Route::post('/berita', [NewsController::class, 'store'])->name('news.store');
+        Route::get('/berita/{news}', [NewsController::class, 'show'])->whereNumber('news')->name('news.show');
+        Route::get('/berita/{news}/edit', [NewsController::class, 'edit'])->whereNumber('news')->name('news.edit');
+        Route::put('/berita/{news}', [NewsController::class, 'update'])->whereNumber('news')->name('news.update');
+        Route::delete('/berita/{news}', [NewsController::class, 'destroy'])->whereNumber('news')->name('news.destroy');
+        Route::prefix('/artikel/kategori')->name('article-categories.')->controller(ArticleTaxonomyController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/tambah', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{record}/edit', 'edit')->whereNumber('record')->name('edit');
+            Route::put('/{record}', 'update')->whereNumber('record')->name('update');
+            Route::patch('/{record}/status', 'toggleStatus')->whereNumber('record')->name('status');
+        });
+        Route::prefix('/artikel/jenis')->name('article-types.')->controller(ArticleTaxonomyController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/tambah', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{record}/edit', 'edit')->whereNumber('record')->name('edit');
+            Route::put('/{record}', 'update')->whereNumber('record')->name('update');
+            Route::patch('/{record}/status', 'toggleStatus')->whereNumber('record')->name('status');
+        });
+        Route::get('/artikel', [ArticleController::class, 'index'])->name('articles.index');
+        Route::get('/artikel/tambah', [ArticleController::class, 'create'])->name('articles.create');
+        Route::post('/artikel', [ArticleController::class, 'store'])->name('articles.store');
+        Route::get('/artikel/{article}/pratinjau', [ArticleController::class, 'preview'])->whereNumber('article')->name('articles.preview');
+        Route::get('/artikel/{article}/edit', [ArticleController::class, 'edit'])->whereNumber('article')->name('articles.edit');
+        Route::get('/artikel/{article}', [ArticleController::class, 'show'])->whereNumber('article')->name('articles.show');
+        Route::put('/artikel/{article}', [ArticleController::class, 'update'])->whereNumber('article')->name('articles.update');
+        Route::delete('/artikel/{article}', [ArticleController::class, 'destroy'])->whereNumber('article')->name('articles.destroy');
         Route::get('/agenda', [DashboardController::class, 'placeholder'])
             ->defaults('page', 'events')
             ->middleware('can:content.view')
