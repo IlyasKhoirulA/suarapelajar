@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Support\Facades\Schema;
 use App\Models\Article;
 use App\Models\Event;
+use App\Models\GalleryAlbum;
 use App\Models\News;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class HomeController extends Controller
@@ -56,12 +58,27 @@ class HomeController extends Controller
                 ->get()
             : collect();
 
+        // Foto terbaru dari album galeri yang sudah dipublikasikan.
+        $galleryPhotos = GalleryAlbum::query()
+            ->published()
+            ->with('photos')
+            ->get()
+            ->flatMap(fn ($album) => $album->photos)
+            ->filter(
+                fn ($photo) => Storage::disk('public')
+                    ->exists($photo->image_path)
+            )
+            ->sortByDesc('id')
+            ->take(4)
+            ->values();
+
         return view('home', compact(
             'featured',
             'sideNews',
             'news',
             'articles',
-            'events'
+            'events',
+            'galleryPhotos'
         ));
     }
 }

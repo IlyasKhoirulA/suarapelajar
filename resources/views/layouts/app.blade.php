@@ -8,7 +8,7 @@
     <meta property="og:title" content="SUARA PELAJAR — Ruang Informasi Pelajar">
     <meta property="og:description" content="Ruang Informasi, Inspirasi, dan Aspirasi Pelajar.">
     <meta property="og:locale" content="id_ID">
-    <title>@yield('title', 'SUARA PELAJAR — Ruang Informasi, Inspirasi, dan Aspirasi Pelajar')</title>
+    <title>@yield('title', 'SUARA PELAJAR — PC IPNU KBB')</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">

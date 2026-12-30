@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'SUARA PELAJAR — Ruang Informasi, Inspirasi, dan Aspirasi Pelajar')
+@section('title', 'SUARA PELAJAR — PC IPNU KBB')
 
 @section('content')
 <main id="main-content">
@@ -368,40 +368,61 @@
         </div>
     </section>
 
-    {{-- GALERI: tetap menggunakan placeholder sampai CMS Galeri tersedia --}}
+    
+    {{-- GALERI --}}
     <section id="galeri" class="border-y border-[#e9eee9] bg-[#f5f7f4]">
         <div class="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
             <div class="mb-8 flex items-end justify-between gap-4">
                 <div>
                     <p class="eyebrow">Momen kebersamaan</p>
-                    <h2 class="section-title mt-2 text-forest">Cerita dalam bingkai</h2>
+                    <h2 class="section-title mt-2 text-forest">
+                        Cerita dalam bingkai
+                    </h2>
                 </div>
-                <a href="{{ route('gallery') }}"
-                   class="hidden items-center gap-2 text-sm font-bold text-leaf hover:text-forest sm:inline-flex">
-                    Lihat Galeri <span aria-hidden="true">→</span>
+
+                <a
+                    href="{{ route('gallery') }}"
+                    class="hidden items-center gap-2 text-sm font-bold text-leaf hover:text-forest sm:inline-flex"
+                >
+                    Lihat Galeri
+                    <span aria-hidden="true">→</span>
                 </a>
             </div>
 
-            <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-                @foreach (['photo-1511632765486-a01980e01a18', 'photo-1529390079861-591de354faf5', 'photo-1523240795612-9a054b0db644', 'photo-1523580494863-6f3031224c94'] as $index => $photo)
-                    <a href="{{ route('gallery') }}"
-                       class="gallery-tile overflow-hidden rounded-xl {{ $index === 0 ? 'col-span-2 row-span-2' : '' }}">
-                        <img
-                            src="https://images.unsplash.com/{{ $photo }}?auto=format&fit=crop&w=850&q=80"
-                            alt="Ilustrasi kegiatan pelajar {{ $index + 1 }}"
-                            class="{{ $index === 0 ? 'aspect-square' : 'aspect-[1.4]' }} w-full object-cover"
-                            loading="lazy"
+            @if ($galleryPhotos->isNotEmpty())
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+                    @foreach ($galleryPhotos as $index => $photo)
+                        <a
+                            href="{{ route('gallery') }}"
+                            class="gallery-tile overflow-hidden rounded-xl {{ $index === 0 ? 'col-span-2 row-span-2' : '' }}"
                         >
-                    </a>
-                @endforeach
-            </div>
+                            <img
+                                src="{{ Illuminate\Support\Facades\Storage::disk('public')->url($photo->image_path) }}"
+                                alt="{{ $photo->caption ?: 'Dokumentasi kegiatan IPNU Kabupaten Bandung Barat' }}"
+                                class="{{ $index === 0 ? 'aspect-square' : 'aspect-[1.4]' }} w-full object-cover"
+                                loading="lazy"
+                            >
+                        </a>
+                    @endforeach
+                </div>
+            @else
+                <div class="rounded-xl border border-dashed border-[#cbdccf] bg-white px-6 py-12 text-center">
+                    <p class="text-sm font-semibold text-slate-500">
+                        Dokumentasi kegiatan belum tersedia.
+                    </p>
+                </div>
+            @endif
 
-            <a href="{{ route('gallery') }}"
-               class="mt-6 inline-flex items-center gap-2 text-sm font-bold text-leaf sm:hidden">
-                Lihat Galeri <span aria-hidden="true">→</span>
+            <a
+                href="{{ route('gallery') }}"
+                class="mt-6 inline-flex items-center gap-2 text-sm font-bold text-leaf sm:hidden"
+            >
+                Lihat Galeri
+                <span aria-hidden="true">→</span>
             </a>
         </div>
     </section>
+
 
     {{-- CTA --}}
     <section class="px-5 py-14 sm:px-8 sm:py-16">
