@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -16,16 +15,9 @@ use Illuminate\Notifications\Notifiable;
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
-    private const PHASE_ONE_ROLE_SLUGS = ['super-admin', 'admin-pc'];
-
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
@@ -56,21 +48,19 @@ class User extends Authenticatable
 
     public function hasPermissionTo(string $slug): bool
     {
-        $roleSlugs = match ($slug) {
-            'units.view-global' => ['super-admin'],
-            'units.view-own' => ['admin-pc'],
-            default => self::PHASE_ONE_ROLE_SLUGS,
-        };
-
         if ($this->relationLoaded('roles')) {
-            return $this->roles
-                ->whereIn('slug', $roleSlugs)
-                ->contains(fn (Role $role) => $role->permissions->contains('slug', $slug));
+            $this->loadMissing('roles.permissions');
+
+            return $this->roles->contains(
+                fn (Role $role) => $role->permissions->contains('slug', $slug)
+            );
         }
 
         return $this->roles()
-            ->whereIn('slug', $roleSlugs)
-            ->whereHas('permissions', fn ($query) => $query->where('slug', $slug))
+            ->whereHas(
+                'permissions',
+                fn ($query) => $query->where('slug', $slug)
+            )
             ->exists();
     }
 
@@ -83,33 +73,61 @@ class User extends Authenticatable
 
     public function canViewOwnPcUnit(): bool
     {
+        return $this->is_active
+            && $this->hasRole('admin-pc')
+            && $this->organizational_unit_id !== null
+            && $this->hasPermissionTo('units.view-own')
+            && $this->organizationalUnit()
+                ->where('type', 'pc')
+                ->where('is_active', true)
+                ->exists();
+    }
+
+    public function canViewOwnOrganizationalUnit(): bool
+    {
         if (! $this->is_active
-            || ! $this->hasRole('admin-pc')
             || $this->organizational_unit_id === null
             || ! $this->hasPermissionTo('units.view-own')) {
             return false;
         }
 
-        if ($this->relationLoaded('organizationalUnit')) {
-            return $this->organizationalUnit?->type === 'pc'
-                && $this->organizationalUnit->is_active;
+        $allowedTypes = [];
+
+        if ($this->hasRole('admin-pc')) {
+            $allowedTypes[] = 'pc';
         }
 
-        return $this->organizationalUnit()
-            ->where('type', 'pc')
-            ->where('is_active', true)
-            ->exists();
+        if ($this->hasRole('admin-pac')) {
+            $allowedTypes[] = 'pac';
+        }
+
+        if ($this->hasRole('admin-pk')) {
+            $allowedTypes[] = 'pk';
+        }
+
+        return $allowedTypes !== []
+            && $this->organizationalUnit()
+                ->whereIn('type', $allowedTypes)
+                ->where('is_active', true)
+                ->exists();
     }
 
     public function canAccessOrganizationalUnit(OrganizationalUnit $unit): bool
     {
+        if (! $this->is_active || ! $unit->is_active) {
+            return false;
+        }
+
         if ($this->canViewAllOrganizationalUnits()) {
             return true;
         }
 
-        return $this->canViewOwnPcUnit()
-            && $unit->type === 'pc'
-            && $unit->is_active
-            && (int) $this->organizational_unit_id === (int) $unit->getKey();
+        return $this->canViewOwnOrganizationalUnit()
+            && (int) $this->organizational_unit_id === (int) $unit->getKey()
+            && (
+                ($unit->type === 'pc' && $this->hasRole('admin-pc'))
+                || ($unit->type === 'pac' && $this->hasRole('admin-pac'))
+                || ($unit->type === 'pk' && $this->hasRole('admin-pk'))
+            );
     }
 }

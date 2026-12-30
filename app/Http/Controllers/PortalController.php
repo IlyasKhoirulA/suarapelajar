@@ -6,6 +6,10 @@ use App\Models\Article;
 use App\Models\News;
 use App\Support\NewsContentSanitizer;
 use App\Support\PortalContent;
+use App\Models\OrganizationalUnit;
+use App\Models\Event;
+use App\Models\GalleryAlbum;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Contracts\View\View;
 
 class PortalController extends Controller
@@ -103,43 +107,104 @@ class PortalController extends Controller
     }
 
     /**
-     * Menampilkan daftar agenda.
+     * Menampilkan daftar agenda yang sudah dipublikasikan.
      */
     public function events(): View
     {
-        return view('portal.events', [
-            'events' => PortalContent::events(),
-        ]);
+        $events = \Illuminate\Support\Facades\Schema::hasTable('events')
+            ? Event::query()
+                ->published()
+                ->orderBy('start_at')
+                ->paginate(6)
+            : new \Illuminate\Pagination\LengthAwarePaginator(
+                collect(),
+                0,
+                6,
+                1,
+                [
+                    'path' => request()->url(),
+                    'query' => request()->query(),
+                ]
+            );
+
+        return view('portal.events', compact('events'));
     }
 
     /**
      * Menampilkan detail agenda.
      */
-    public function eventDetail(string $slug): View
-    {
-        $event = collect(PortalContent::events())
-            ->firstWhere('slug', $slug);
+    public function eventDetail(
+        string $slug,
+        NewsContentSanitizer $sanitizer
+    ): View {
+        $event = Event::query()
+            ->published()
+            ->where('slug', $slug)
+            ->firstOrFail();
 
-        abort_unless($event, 404);
+        $contentHtml = $sanitizer->sanitize(
+            (string) $event->content
+        );
 
-        return view('portal.event-detail', compact('event'));
+        return view('portal.event-detail', compact(
+            'event',
+            'contentHtml'
+        ));
     }
 
     /**
-     * Menampilkan galeri.
+     * Menampilkan galeri kegiatan yang sudah dipublikasikan.
      */
     public function gallery(): View
     {
-        return view('portal.gallery', [
-            'photos' => PortalContent::gallery(),
-        ]);
+        $albums = GalleryAlbum::query()
+            ->published()
+            ->whereHas('photos')
+            ->with([
+                'photos' => function ($query) {
+                    $query
+                        ->orderBy('sort_order')
+                        ->orderBy('id');
+                },
+            ])
+            ->orderByDesc('published_at')
+            ->get();
+
+        return view('portal.gallery', compact('albums'));
     }
 
+    
     /**
      * Menampilkan profil organisasi.
      */
     public function profile(): View
     {
-        return view('portal.profile');
+        $unit = OrganizationalUnit::query()
+            ->where('type', 'pc')
+            ->where('slug', 'pc-ipnu-kbb')
+            ->where('is_active', true)
+            ->with([
+                'activeOrganizationPeriod' => function ($query) {
+                    $query->with([
+                        'activeMembers' => function ($members) {
+                            $members
+                                ->orderBy('sort_order')
+                                ->orderBy('name');
+                        },
+                    ]);
+                },
+            ])
+            ->first();
+
+        $period = $unit?->activeOrganizationPeriod->first();
+
+        $members = $period?->activeMembers ?? collect();
+
+        return view('portal.profile', compact(
+            'unit',
+            'period',
+            'members'
+        ));
     }
+
 }

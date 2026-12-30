@@ -12,11 +12,19 @@ class OrganizationalUnit extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['parent_id', 'type', 'name', 'slug', 'is_active'];
+    protected $fillable = [
+        'parent_id',
+        'type',
+        'name',
+        'slug',
+        'is_active',
+    ];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return [
+            'is_active' => 'boolean',
+        ];
     }
 
     public function parent(): BelongsTo
@@ -34,15 +42,26 @@ class OrganizationalUnit extends Model
         return $this->hasMany(User::class);
     }
 
+    public function organizationPeriods(): HasMany
+    {
+        return $this->hasMany(OrganizationPeriod::class);
+    }
+
+    public function activeOrganizationPeriod(): HasMany
+    {
+        return $this->organizationPeriods()
+            ->where('is_active', true);
+    }
+
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
         if ($user->canViewAllOrganizationalUnits()) {
             return $query;
         }
 
-        if ($user->canViewOwnPcUnit()) {
-            return $query->whereKey($user->organizational_unit_id)
-                ->where('type', 'pc')
+        if ($user->canViewOwnOrganizationalUnit()) {
+            return $query
+                ->whereKey($user->organizational_unit_id)
                 ->where('is_active', true);
         }
 

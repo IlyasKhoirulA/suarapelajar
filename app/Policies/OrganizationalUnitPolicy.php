@@ -9,11 +9,14 @@ class OrganizationalUnitPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->canViewAllOrganizationalUnits() || $user->canViewOwnPcUnit();
+        return $user->canViewAllOrganizationalUnits()
+            || $user->canViewOwnOrganizationalUnit();
     }
 
-    public function view(User $user, OrganizationalUnit $organizationalUnit): bool
-    {
+    public function view(
+        User $user,
+        OrganizationalUnit $organizationalUnit
+    ): bool {
         return $user->canAccessOrganizationalUnit($organizationalUnit);
     }
 }

@@ -8,6 +8,9 @@ use App\Http\Controllers\Admin\NewsController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\Admin\NewsCategoryController;
+use App\Http\Controllers\Admin\EventController;
+use App\Http\Controllers\Admin\GalleryAlbumController;
+use App\Http\Controllers\Admin\OrganizationController;
 use App\Models\OrganizationalUnit;
 use Illuminate\Support\Facades\Route;
 
@@ -66,18 +69,127 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/artikel/{article}', [ArticleController::class, 'show'])->whereNumber('article')->name('articles.show');
         Route::put('/artikel/{article}', [ArticleController::class, 'update'])->whereNumber('article')->name('articles.update');
         Route::delete('/artikel/{article}', [ArticleController::class, 'destroy'])->whereNumber('article')->name('articles.destroy');
-        Route::get('/agenda', [DashboardController::class, 'placeholder'])
-            ->defaults('page', 'events')
-            ->middleware('can:content.view')
-            ->name('events.index');
-        Route::get('/galeri', [DashboardController::class, 'placeholder'])
-            ->defaults('page', 'gallery')
-            ->middleware('can:content.view')
-            ->name('gallery.index');
-        Route::get('/profil-organisasi', [DashboardController::class, 'placeholder'])
-            ->defaults('page', 'organization')
-            ->middleware('can:viewAny,'.OrganizationalUnit::class)
-            ->name('organization.profile');
+
+        // Manajemen Agenda
+        Route::prefix('/agenda')
+            ->name('events.')
+            ->controller(EventController::class)
+            ->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/tambah', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
+
+                Route::get('/{event}/edit', 'edit')
+                    ->whereNumber('event')
+                    ->name('edit');
+
+                Route::get('/{event}', 'show')
+                    ->whereNumber('event')
+                    ->name('show');
+
+                Route::put('/{event}', 'update')
+                    ->whereNumber('event')
+                    ->name('update');
+
+                Route::delete('/{event}', 'destroy')
+                    ->whereNumber('event')
+                    ->name('destroy');
+            });
+
+        // Manajemen Galeri
+        Route::prefix('/galeri')
+            ->name('gallery.')
+            ->controller(GalleryAlbumController::class)
+            ->group(function () {
+                Route::get('/', 'index')->name('index');
+
+                Route::get('/tambah', 'create')->name('create');
+
+                Route::post('/', 'store')->name('store');
+
+                Route::get('/{album}/edit', 'edit')
+                    ->whereNumber('album')
+                    ->name('edit');
+
+                Route::get('/{album}', 'show')
+                    ->whereNumber('album')
+                    ->name('show');
+
+                Route::put('/{album}', 'update')
+                    ->whereNumber('album')
+                    ->name('update');
+
+                Route::delete('/{album}/foto/{photo}', 'destroyPhoto')
+                    ->whereNumber('album')
+                    ->whereNumber('photo')
+                    ->name('photos.destroy');
+
+                Route::delete('/{album}', 'destroy')
+                    ->whereNumber('album')
+                    ->name('destroy');
+            });
+
+        
+        // Manajemen Struktur Kepengurusan
+        Route::prefix('/profil-organisasi')
+            ->name('organization.')
+            ->controller(OrganizationController::class)
+            ->group(function () {
+                Route::get('/', 'index')
+                    ->middleware('can:viewAny,'.OrganizationalUnit::class)
+                    ->name('profile');
+
+                Route::get('/{unit}/periode', 'periods')
+                    ->whereNumber('unit')
+                    ->name('periods.index');
+
+                Route::get('/{unit}/periode/tambah', 'createPeriod')
+                    ->whereNumber('unit')
+                    ->name('periods.create');
+
+                Route::post('/{unit}/periode', 'storePeriod')
+                    ->whereNumber('unit')
+                    ->name('periods.store');
+
+                Route::get('/{unit}/periode/{period}/edit', 'editPeriod')
+                    ->whereNumber('unit')
+                    ->whereNumber('period')
+                    ->name('periods.edit');
+
+                Route::put('/{unit}/periode/{period}', 'updatePeriod')
+                    ->whereNumber('unit')
+                    ->whereNumber('period')
+                    ->name('periods.update');
+
+                Route::patch('/{unit}/periode/{period}/aktifkan', 'activatePeriod')
+                    ->whereNumber('unit')
+                    ->whereNumber('period')
+                    ->name('periods.activate');
+
+                Route::get('/{unit}/periode/{period}/anggota', 'members')
+                    ->whereNumber('unit')
+                    ->whereNumber('period')
+                    ->name('members.index');
+
+                Route::post('/{unit}/periode/{period}/anggota', 'storeMember')
+                    ->whereNumber('unit')
+                    ->whereNumber('period')
+                    ->name('members.store');
+
+                Route::put('/{unit}/periode/{period}/anggota/{member}', 'updateMember')
+                    ->whereNumber('unit')
+                    ->whereNumber('period')
+                    ->whereNumber('member')
+                    ->name('members.update');
+
+                Route::delete('/{unit}/periode/{period}/anggota/{member}', 'destroyMember')
+                    ->whereNumber('unit')
+                    ->whereNumber('period')
+                    ->whereNumber('member')
+                    ->name('members.destroy');
+            });
+
+
         Route::get('/pengguna', [DashboardController::class, 'placeholder'])
             ->defaults('page', 'users')
             ->middleware('can:users.manage')

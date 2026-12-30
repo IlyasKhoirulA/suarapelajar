@@ -13,7 +13,11 @@ class AdminRoleSeeder extends Seeder
     {
         OrganizationalUnit::firstOrCreate(
             ['slug' => 'pc-ipnu-kbb'],
-            ['type' => 'pc', 'name' => 'PC IPNU Kabupaten Bandung Barat', 'is_active' => true],
+            [
+                'type' => 'pc',
+                'name' => 'PC IPNU Kabupaten Bandung Barat',
+                'is_active' => true,
+            ],
         );
 
         $permissionNames = [
@@ -28,25 +32,51 @@ class AdminRoleSeeder extends Seeder
             'roles.manage' => 'Mengelola peran dan hak akses',
             'units.manage' => 'Mengelola unit organisasi',
             'units.view-global' => 'Melihat seluruh unit organisasi',
-            'units.view-own' => 'Melihat unit PC sendiri',
+            'units.view-own' => 'Melihat unit organisasi sendiri',
         ];
 
-        $permissions = collect($permissionNames)->mapWithKeys(function (string $name, string $slug) {
-            return [$slug => Permission::firstOrCreate(['slug' => $slug], ['name' => $name])];
-        });
+        $permissions = collect($permissionNames)->mapWithKeys(
+            function (string $name, string $slug) {
+                return [
+                    $slug => Permission::firstOrCreate(
+                        ['slug' => $slug],
+                        ['name' => $name]
+                    ),
+                ];
+            }
+        );
 
         $roleNames = [
-            'super-admin' => ['Super Admin', 'Akses penuh untuk pengelolaan sistem.'],
-            'admin-pc' => ['Admin PC', 'Mengelola konten dan dashboard unit PC.'],
-            'admin-pac' => ['Admin PAC', 'Peran tahap lanjutan untuk unit PAC.'],
-            'admin-pk' => ['Admin PK', 'Peran tahap lanjutan untuk unit PK.'],
+            'super-admin' => [
+                'Super Admin',
+                'Akses penuh untuk pengelolaan sistem.',
+            ],
+            'admin-pc' => [
+                'Admin PC',
+                'Mengelola konten dan unit PC sendiri.',
+            ],
+            'admin-pac' => [
+                'Admin PAC',
+                'Mengelola konten dan unit PAC sendiri.',
+            ],
+            'admin-pk' => [
+                'Admin PK',
+                'Mengelola konten dan unit PK sendiri.',
+            ],
         ];
 
         foreach ($roleNames as $slug => [$name, $description]) {
-            $role = Role::firstOrCreate(['slug' => $slug], compact('name', 'description'));
+            $role = Role::firstOrCreate(
+                ['slug' => $slug],
+                compact('name', 'description')
+            );
+
             $rolePermissions = match ($slug) {
-                'super-admin' => $permissions->except(['units.view-own']),
-                'admin-pc' => $permissions->only([
+                'super-admin' => $permissions->except([
+                    'units.view-own',
+                ]),
+
+                'admin-pc', 'admin-pac', 'admin-pk' => $permissions->only([
                     'dashboard.view',
                     'content.view',
                     'content.create',
@@ -55,16 +85,24 @@ class AdminRoleSeeder extends Seeder
                     'content.archive',
                     'units.view-own',
                 ]),
+
                 default => collect(),
             };
 
-            $this->addMissingPermissions($role, $rolePermissions->pluck('id')->all());
+            $this->addMissingPermissions(
+                $role,
+                $rolePermissions->pluck('id')->all()
+            );
         }
     }
 
-    /** @param array<int, int> $permissionIds */
-    public function addMissingPermissions(Role $role, array $permissionIds): void
-    {
+    /**
+     * @param array<int, int> $permissionIds
+     */
+    public function addMissingPermissions(
+        Role $role,
+        array $permissionIds
+    ): void {
         if ($permissionIds !== []) {
             $role->permissions()->syncWithoutDetaching($permissionIds);
         }

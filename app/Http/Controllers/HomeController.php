@@ -2,31 +2,66 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\PortalContent;
+use Illuminate\Support\Facades\Schema;
+use App\Models\Article;
+use App\Models\Event;
+use App\Models\News;
 use Illuminate\View\View;
 
 class HomeController extends Controller
 {
     public function __invoke(): View
     {
-        $news = PortalContent::news();
-        $articles = PortalContent::articles();
+        $publishedNews = News::query()
+            ->published()
+            ->with('category')
+            ->orderByDesc('published_at');
 
-        return view('home', [
-            'featured' => [
-                'category' => 'Organisasi',
-                'date' => 'Sorotan redaksi',
-                'title' => 'Ruang tumbuh bagi pelajar yang ingin bergerak dan memberi arti',
-                'excerpt' => 'SUARA PELAJAR hadir sebagai ruang informasi, inspirasi, dan aspirasi pelajar di Kabupaten Bandung Barat.',
-                'image' => 'photo-1529390079861-591de354faf5',
-            ],
-            'news' => $news,
-            'articles' => $articles,
-            'events' => [
-                ['day' => '00', 'month' => 'CONTOH', 'slug' => 'contoh-ruang-belajar-pelajar', 'title' => 'Contoh agenda: Ruang belajar pelajar', 'place' => 'Lokasi akan dikonfirmasi', 'excerpt' => 'Tanggal dan kegiatan ini hanya contoh untuk pratinjau, bukan jadwal resmi.'],
-                ['day' => '00', 'month' => 'CONTOH', 'slug' => 'contoh-temu-kader', 'title' => 'Contoh agenda: Temu dan berbagi kader', 'place' => 'Lokasi akan dikonfirmasi', 'excerpt' => 'Informasi ini belum merupakan pengumuman kegiatan resmi.'],
-                ['day' => '00', 'month' => 'CONTOH', 'slug' => 'contoh-kegiatan-sosial', 'title' => 'Contoh agenda: Aksi sosial pelajar', 'place' => 'Lokasi akan dikonfirmasi', 'excerpt' => 'Contoh isi agenda; detail masih placeholder.'],
-            ],
-        ]);
+        // Berita utama untuk Hero.
+        $featured = (clone $publishedNews)->first();
+
+        // Dua berita pendamping.
+        $sideNews = (clone $publishedNews)
+            ->when(
+                $featured,
+                fn ($query) => $query->where('id', '!=', $featured->id)
+            )
+            ->take(2)
+            ->get();
+
+        // Tiga berita berikutnya.
+        $news = (clone $publishedNews)
+            ->when(
+                $featured,
+                fn ($query) => $query->where('id', '!=', $featured->id)
+            )
+            ->whereNotIn('id', $sideNews->pluck('id'))
+            ->take(3)
+            ->get();
+
+        // Artikel terbaru yang sudah dipublikasikan.
+        $articles = Article::query()
+            ->published()
+            ->with('articleCategory')
+            ->orderByDesc('published_at')
+            ->take(2)
+            ->get();
+
+        // Agenda yang sudah dipublikasikan.
+        $events = Schema::hasTable('events')
+            ? Event::query()
+                ->published()
+                ->orderBy('start_at')
+                ->limit(3)
+                ->get()
+            : collect();
+
+        return view('home', compact(
+            'featured',
+            'sideNews',
+            'news',
+            'articles',
+            'events'
+        ));
     }
 }

@@ -131,3 +131,7 @@ if (document.querySelector('[data-news-form]')) {
 if (document.querySelector('[data-article-form]')) {
     import('./admin/article-editor.js');
 }
+
+if (document.querySelector('[data-event-form]')) {
+    import('./admin/event-editor.js');
+}

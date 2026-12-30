@@ -6,11 +6,15 @@ use App\Models\Article;
 use App\Models\ArticleCategory;
 use App\Models\ArticleType;
 use App\Models\Category;
+use App\Models\Event;
 use App\Models\User;
 use App\Policies\ArticleCategoryPolicy;
 use App\Policies\ArticlePolicy;
 use App\Policies\ArticleTypePolicy;
+use App\Policies\EventPolicy;
 use App\Policies\NewsCategoryPolicy;
+use App\Models\GalleryAlbum;
+use App\Policies\GalleryAlbumPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -20,9 +24,6 @@ use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         if ($this->app->environment('testing')) {
@@ -34,15 +35,14 @@ class AppServiceProvider extends ServiceProvider
         }
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         Gate::policy(Article::class, ArticlePolicy::class);
         Gate::policy(ArticleCategory::class, ArticleCategoryPolicy::class);
         Gate::policy(ArticleType::class, ArticleTypePolicy::class);
         Gate::policy(Category::class, NewsCategoryPolicy::class);
+        Gate::policy(Event::class, EventPolicy::class);
+        Gate::policy(GalleryAlbum::class, GalleryAlbumPolicy::class);
 
         Gate::before(function (User $user, string $ability): ?bool {
             if (! str_contains($ability, '.')) {
