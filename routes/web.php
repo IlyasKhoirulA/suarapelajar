@@ -7,8 +7,10 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\NewsController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\Admin\NewsCategoryController;
 use App\Models\OrganizationalUnit;
 use Illuminate\Support\Facades\Route;
+
 
 Route::get('/', HomeController::class)->name('home');
 
@@ -80,5 +82,24 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->defaults('page', 'users')
             ->middleware('can:users.manage')
             ->name('users.index');
+
+        // Manajemen Kategori Berita
+        Route::prefix('/berita/kategori')
+            ->name('news-categories.')
+            ->controller(NewsCategoryController::class)
+            ->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/tambah', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
+                Route::get('/{category}/edit', 'edit')
+                    ->whereNumber('category')
+                    ->name('edit');
+                Route::put('/{category}', 'update')
+                    ->whereNumber('category')
+                    ->name('update');
+                Route::patch('/{category}/status', 'toggleActive')
+                    ->whereNumber('category')
+                    ->name('active');
+            });
     });
 });

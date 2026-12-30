@@ -82,7 +82,11 @@ class NewsController extends Controller
             'identity' => $this->identity($request->user()),
             'pageTitle' => 'Tambah Berita',
             'news' => $news,
-            'categories' => Category::query()->forUnit($unit)->orderBy('name')->get(['id', 'name']),
+            'categories' => Category::query()
+                ->forUnit($unit)
+                ->active()
+                ->orderBy('name')
+                ->get(['id', 'name']),
             'formAction' => route('admin.news.store'),
             'method' => 'POST',
             'editorContent' => $sanitizer->sanitize((string) old('content', '')),
@@ -154,7 +158,14 @@ class NewsController extends Controller
             'identity' => $this->identity($request->user()),
             'pageTitle' => 'Edit Berita',
             'news' => $news,
-            'categories' => Category::query()->forUnit($news->organizational_unit_id)->orderBy('name')->get(['id', 'name']),
+            'categories' => Category::query()
+                ->forUnit($news->organizational_unit_id)
+                ->where(function (Builder $query) use ($news) {
+                    $query->active()
+                        ->orWhere('id', $news->category_id);
+                })
+                ->orderBy('name')
+                ->get(['id', 'name']),
             'formAction' => route('admin.news.update', $news),
             'method' => 'PUT',
             'editorContent' => $sanitizer->sanitize((string) old('content', $news->content)),
@@ -243,13 +254,25 @@ class NewsController extends Controller
             'status' => ['required', Rule::in(array_column(NewsStatus::cases(), 'value'))],
         ]);
 
-        if (! empty($validated['category_id']) && ! Category::query()
-            ->forUnit($unit)
-            ->whereKey($validated['category_id'])
-            ->exists()) {
-            throw ValidationException::withMessages([
-                'category_id' => 'Kategori harus umum atau berasal dari unit organisasi berita yang sama.',
-            ]);
+        if (! empty($validated['category_id'])) {
+            $category = Category::query()
+                ->forUnit($unit)
+                ->whereKey($validated['category_id'])
+                ->first();
+
+            if (! $category) {
+                throw ValidationException::withMessages([
+                    'category_id' => 'Kategori harus umum atau berasal dari unit organisasi berita yang sama.',
+                ]);
+            }
+
+            $currentCategoryId = $request->route('news')?->category_id;
+
+            if (! $category->is_active && (int) $currentCategoryId !== (int) $category->getKey()) {
+                throw ValidationException::withMessages([
+                    'category_id' => 'Kategori tersebut sudah nonaktif dan tidak dapat dipilih untuk berita baru.',
+                ]);
+            }
         }
 
         $validated['content'] = $sanitizer->sanitize($validated['content']);

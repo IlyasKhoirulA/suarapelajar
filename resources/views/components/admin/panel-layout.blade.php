@@ -64,6 +64,19 @@
                     </li>
                 @endcan
 
+                @can('viewAny', \App\Models\Category::class)
+                    <li>
+                        <a href="{{ route('admin.news-categories.index') }}" title="Kategori Berita" @class([
+                            'admin-nav-link group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#e7cd8f]',
+                            'bg-[#236648] text-white shadow-sm' => request()->routeIs('admin.news-categories.*'),
+                            'text-white/70 hover:bg-white/10 hover:text-white' => ! request()->routeIs('admin.news-categories.*'),
+                        ]) @if (request()->routeIs('admin.news-categories.*')) aria-current="page" @endif>
+                            <x-admin.icon name="news" class="h-5 w-5 shrink-0" />
+                            <span data-sidebar-label class="truncate">Kategori Berita</span>
+                        </a>
+                    </li>
+                @endcan
+
                 @can('viewAny', \App\Models\ArticleCategory::class)
                     <li>
                         <a href="{{ route('admin.article-categories.index') }}" title="Kategori Artikel" @class([

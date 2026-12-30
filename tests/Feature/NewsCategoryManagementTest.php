@@ -204,6 +204,11 @@ class NewsCategoryManagementTest extends TestCase
         $adminWithoutView = $this->userWithRole('admin-pc', $unit, ['units.view-own']);
         $this->actingAs($adminWithoutView)->get(route('admin.news-categories.index'))->assertForbidden();
 
+        $category = Category::factory()->create([
+            'organizational_unit_id' => $unit->id,
+            'is_active' => true,
+        ]);
+
         $adminWithoutUpdate = $this->userWithRole('admin-pc', $unit, ['units.view-own', 'content.view']);
         $this->actingAs($adminWithoutUpdate)->patch(route('admin.news-categories.active', $category), ['is_active' => 0])
             ->assertForbidden();
